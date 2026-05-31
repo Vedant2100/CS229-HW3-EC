@@ -1,0 +1,65 @@
+\section*{4. Memorization vs.\ Generalization (EC7)}
+
+\subsection*{Problem \& Approach}
+With only $\sim$1,400 training emoji and a model that can overfit, we ask whether generations are novel or copied from training data. We run four complementary experiments, grounded in the memorization literature:
+\begin{itemize}
+    \item \textbf{Carlini et al.\ (2023)} show diffusion models can regurgitate near-exact training images.
+    \item \textbf{Somepalli et al.\ (2023)} define content replication via nearest-neighbor retrieval.
+\end{itemize}
+At 32$\times$32 with aligned emoji, pixel-space L2 nearest-neighbor distance is an interpretable replication signal (Somepalli's retrieval idea, simplified to raw pixels). We also measure diversity, a held-out generalization test, and noise-space interpolation smoothness.
+
+\subsection*{Results}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{l l c}
+\toprule
+\textbf{Experiment} & \textbf{Metric} & \textbf{Result} \\
+\midrule
+NN replication & median gen$\to$train NN & 19.83 \\
+               & median train$\to$train NN & 21.64 \\
+\midrule
+Held-out test  & median gen$\to$seen half & 23.11 \\
+               & median gen$\to$held-out half & 23.48 \\
+\bottomrule
+\end{tabular}
+\caption{Key memorization metrics. Comparable distances across conditions argue against replication.}
+\label{tab:ec7_metrics}
+\end{table}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/ec7_nn_pairs.png}
+    \caption{Most suspicious generations (smallest NN distance) paired with closest training match.}
+    \label{fig:ec7_pairs}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.48\textwidth]{figures/ec7_nn_hist.png}
+    \hfill
+    \includegraphics[width=0.48\textwidth]{figures/ec7_diversity.png}
+    \caption{Left: NN distance histogram (gen vs.\ train baseline). Right: pairwise distance diversity (gen vs.\ train subset).}
+    \label{fig:ec7_hist_div}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.48\textwidth]{figures/ec7_heldout.png}
+    \hfill
+    \includegraphics[width=0.48\textwidth]{figures/ec7_interpolation.png}
+    \caption{Left: held-out test (gen$\to$seen vs.\ gen$\to$held-out). Right: noise-space slerp interpolation.}
+    \label{fig:ec7_held_interp}
+\end{figure}
+
+\subsection*{Discussion}
+\textbf{Verdict: the model generalizes rather than memorizes} at this training budget (400 epochs).
+
+\begin{itemize}
+    \item \textbf{NN replication}: median gen$\to$train distance (19.83) is comparable to the train$\to$train baseline (21.64). No spike of near-zero distances; closest pairs are similar but not identical copies.
+    \item \textbf{Diversity}: generated pairwise distances match the training subset distribution, ruling out mode collapse.
+    \item \textbf{Held-out test}: gen$\to$seen (23.11) and gen$\to$held-out (23.48) are nearly identical. A memorizing model would sit much closer to the seen half.
+    \item \textbf{Interpolation}: smooth morphs along a slerp path in noise space indicate a learned continuous manifold, not a lookup table.
+\end{itemize}
+
+Limitation: pixel L2 is a coarse perceptual metric. Repeating Experiment 1 with CLIP or LPIPS features (as Somepalli et al.\ recommend) would strengthen the analysis.

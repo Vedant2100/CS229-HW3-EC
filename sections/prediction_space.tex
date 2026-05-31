@@ -1,0 +1,55 @@
+\section*{2. Prediction Space Ablation (EC2)}
+
+\subsection*{Problem \& Approach}
+We compare three parameterizations of the same unconditioned EmojiViT on the emoji flow-matching task:
+\begin{itemize}
+    \item \textbf{x-prediction}: predict clean image $\hat{x}$ with weighted loss $\|(\hat{x}-x)/(1-t)\|^2$.
+    \item \textbf{$\varepsilon$-prediction}: predict noise $\hat{\varepsilon}$ with plain MSE; recover $\hat{x} = (z_t - (1-t)\hat{\varepsilon})/t$ at sampling time.
+    \item \textbf{v-prediction}: predict velocity $v = x - \varepsilon$ with plain MSE; recover $\hat{x} = z_t + (1-t)\hat{v}$.
+\end{itemize}
+All three describe the same straight-line flow but differ in error weighting across $t$. Following Li \& He (2025), we ask whether $\varepsilon$-prediction fails most without time conditioning due to the $1/t$ amplification near $t \to 0$.
+
+\subsection*{Results}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{l c c c}
+\toprule
+\textbf{Parameterization} & \textbf{Final Train Loss} & \textbf{Final Val Loss} \\
+\midrule
+x-prediction & 0.1753 & 0.1910 \\
+$\varepsilon$-prediction & 0.0374 & 0.0294 \\
+v-prediction & 0.1968 & 0.2066 \\
+\bottomrule
+\end{tabular}
+\caption{Final loss at epoch 300. Note: $\varepsilon$-loss is on a different target scale and is not directly comparable to x/v losses.}
+\label{tab:ec2_loss}
+\end{table}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/ec2_loss_curves.png}
+    \caption{Per-method train/val loss curves (separate scales).}
+    \label{fig:ec2_loss}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.32\textwidth]{figures/ec2_samples_x.png}
+    \hfill
+    \includegraphics[width=0.32\textwidth]{figures/ec2_samples_eps.png}
+    \hfill
+    \includegraphics[width=0.32\textwidth]{figures/ec2_samples_v.png}
+    \caption{Generated samples (same initial noise): x-pred (left), $\varepsilon$-pred (center), v-pred (right).}
+    \label{fig:ec2_samples}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.75\textwidth]{figures/ec2_recon_vs_t.png}
+    \caption{Implied $\hat{x}$ reconstruction MSE vs.\ $t$. $\varepsilon$-prediction error spikes at small $t$.}
+    \label{fig:ec2_recon}
+\end{figure}
+
+\subsection*{Discussion}
+Sample quality tells the real story: x- and v-prediction produce recognizable emoji; $\varepsilon$-prediction yields noisy, incoherent outputs despite its low training loss. The reconstruction-error-vs-$t$ plot confirms why: recovering $\hat{x} = (z_t - (1-t)\hat{\varepsilon})/t$ amplifies network error by $1/t$ exactly where the unconditioned model is weakest (near pure noise). This reproduces the spirit of Li \& He (2025), Table 2: without time conditioning, $\varepsilon$-prediction is the least robust parameterization. x-prediction and v-prediction are both well-conditioned; v-pred is algebraically equivalent to the weighted x-loss and performs similarly in practice.

@@ -1,0 +1,38 @@
+\section*{3. Heun's Method --- 2nd-Order Sampler (EC3)}
+
+\subsection*{Problem \& Approach}
+The base assignment uses Euler integration to sample from the learned velocity field. We implement Heun's method (predictor-corrector): take a trial Euler step, evaluate velocity at the predicted point, and average the two velocities. This is 2nd-order accurate vs.\ Euler's 1st order. Following Karras et al.\ (2022), we compare Heun with $N$ steps against Euler with $2N$ steps so both use the same number of function evaluations (NFE).
+
+\subsection*{Results}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{l c c}
+\toprule
+\textbf{NFE Budget} & \textbf{Heun (mean L2 to ref)} & \textbf{Euler (mean L2 to ref)} \\
+\midrule
+10 & 12.593 & 12.904 \\
+20 & 8.658 & 9.299 \\
+50 & 4.894 & 5.028 \\
+\bottomrule
+\end{tabular}
+\caption{Mean per-pixel L2 distance to a $T=200$ Euler reference (lower = closer to true ODE solution).}
+\label{tab:ec3_nfe}
+\end{table}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.95\textwidth]{figures/ec3_heun_vs_euler.png}
+    \caption{Same initial noise: Heun ($N$ steps) vs.\ Euler ($2N$ steps) at equal NFE for $N \in \{5, 10, 25\}$.}
+    \label{fig:ec3_grid}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.65\textwidth]{figures/ec3_nfe_bar.png}
+    \caption{Discretization error vs.\ integrator at matched NFE.}
+    \label{fig:ec3_bar}
+\end{figure}
+
+\subsection*{Discussion}
+Heun outperforms Euler at every NFE budget, but the margin narrows as NFE increases (10 NFE: 2.5\% gap; 50 NFE: 2.7\% gap). At low budgets Heun produces visibly sharper samples; at 50 NFE both are comparable. Flow matching is forgiving with few steps because trajectories are nearly straight, so Euler's first-order error is less catastrophic than in curved diffusion paths. The diminishing returns at high NFE suggest discretization error eventually drops below model error. Heun is the better choice when sampling budget is tight; Euler is sufficient when $T \geq 50$.

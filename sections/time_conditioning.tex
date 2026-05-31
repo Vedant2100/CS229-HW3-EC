@@ -1,0 +1,46 @@
+\section*{1. Time Conditioning Comparison (EC1)}
+
+\subsection*{Problem \& Approach}
+The base EmojiViT receives only the noisy image $z_t$ with no explicit timestep input, relying on the fact that $\|z_t\|$ encodes $t$ at $D = 3072$ dimensions (concentration of measure; Sahraee-Ardakan et al., 2026). We add a time-conditioned variant (\texttt{EmojiViTFiLM}) with sinusoidal time embeddings and adaLN-style scale/shift/gate modulation per Transformer block. Both models are trained for 300 epochs on the same data split with identical optimizer settings.
+
+\subsection*{Results}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{l c c c}
+\toprule
+\textbf{Model} & \textbf{Final Train Loss} & \textbf{Final Val Loss} & \textbf{Parameters} \\
+\midrule
+No-time baseline & 0.1753 & 0.1910 & 4,841,920 \\
+FiLM time-conditioned & 0.1518 & 0.1810 & 7,335,872 \\
+\bottomrule
+\end{tabular}
+\caption{Training and validation loss after 300 epochs. Lower is better.}
+\label{tab:ec1_loss}
+\end{table}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.75\textwidth]{figures/ec1_loss.png}
+    \caption{Train and validation loss curves for both models.}
+    \label{fig:ec1_loss}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.48\textwidth]{figures/ec1_samples_no_time.png}
+    \hfill
+    \includegraphics[width=0.48\textwidth]{figures/ec1_samples_film.png}
+    \caption{Left: 64 samples from the no-time model. Right: 64 samples from the FiLM model (same initial noise).}
+    \label{fig:ec1_samples}
+\end{figure}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.85\textwidth]{figures/ec1_denoiser.png}
+    \caption{Denoiser output $\hat{x}$ at $t \in \{0.1, 0.3, 0.5, 0.7, 0.9\}$: noisy $z_t$ (top), no-time (middle), FiLM (bottom).}
+    \label{fig:ec1_denoiser}
+\end{figure}
+
+\subsection*{Discussion}
+FiLM improves final validation loss from 0.1910 to 0.1810 ($\approx$5\% relative) at the cost of 51\% more parameters. Sample quality is comparable; FiLM samples appear slightly sharper in some cases. The improvement is modest, consistent with the ``Geometry of Noise'' hypothesis: at this dimensionality the network can largely infer $t$ from $\|z_t\|$ alone, so explicit time conditioning provides diminishing returns. FiLM may help most at mid-range noise levels where denoising is hardest, but the overall gain is small relative to the parameter overhead.
